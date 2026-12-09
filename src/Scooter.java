@@ -1,5 +1,9 @@
-
-public class Scooter {
+/**
+ * Абстрактный самокат (базовый класс иерархии).
+ *
+ * <p>Коэффициенты тарифов: MINUTE — x1.0, HOURLY — x2.0 (+100%), DAILY — x5.0 (+400%).
+ */
+public abstract class Scooter {
     public static final String TARIFF_MINUTE = "MINUTE";
     public static final String TARIFF_HOURLY = "HOURLY";
     public static final String TARIFF_DAILY = "DAILY";
@@ -8,6 +12,7 @@ public class Scooter {
     private static final double HOURLY_MULTIPLIER = 2.0;
     private static final double DAILY_MULTIPLIER = 5.0;
     private static final double PREMIUM_HELMET_MULTIPLIER = 1.5; // премиум шлем дороже на 50%
+    private static final double MIN_BASE_PRICE = 100.0;
 
     private final String model;
     private final double basePrice;
@@ -15,40 +20,35 @@ public class Scooter {
     private Helmet appliedHelmet = null;
 
     /** Основной конструктор. */
-    public Scooter(String model, double basePrice, String tariff) {
+    protected Scooter(String model, double basePrice, String tariff) {
         if (model == null || model.isBlank()) {
             throw new IllegalArgumentException("Модель не может быть пустой");
         }
-        if (basePrice < 0) {
-            throw new IllegalArgumentException("Базовая стоимость не может быть отрицательной");
-        }
         this.model = model;
-        this.basePrice = basePrice;
-        setTariff(tariff);
+        if (basePrice <= 0) {
+            System.out.println("[WARNING] Базовая цена должна быть > 0 (передано " + basePrice
+                    + "). Установлена минимальная цена " + MIN_BASE_PRICE);
+            this.basePrice = MIN_BASE_PRICE;
+        } else {
+            this.basePrice = basePrice;
+        }
+        this.tariff = tariff;
     }
 
     /** Дополнительный конструктор: тариф по умолчанию — поминутный. */
-    public Scooter(String model, double basePrice) {
+    protected Scooter(String model, double basePrice) {
         this(model, basePrice, TARIFF_MINUTE);
     }
 
-    /** 1) Цена самоката с учётом тарифа. */
-    public double calculateFinalPrice() {
-        double multiplier = switch (tariff) {
-            case TARIFF_MINUTE -> MINUTE_MULTIPLIER;
-            case TARIFF_HOURLY -> HOURLY_MULTIPLIER;
-            case TARIFF_DAILY -> DAILY_MULTIPLIER;
-            default -> throw new IllegalStateException("Неизвестный тариф: " + tariff);
-        };
-        return round(basePrice * multiplier);
-    }
+    /** 1) Расчёт стоимости без шлема — у каждого типа клиента своя логика. */
+    public abstract double calculateFinalPrice();
 
-    /** 2) Привязывает обычный шлем и возвращает суммарную стоимость. */
+    /** 2) Обычный шлем. */
     public double calculateFinalPrice(Helmet helmet) {
         return calculateFinalPrice(helmet, false);
     }
 
-    /** 3) Привязывает шлем; премиум-шлем дороже на 50%. */
+    /** 3) Шлем, премиум стоит x1.5. */
     public double calculateFinalPrice(Helmet helmet, boolean isPremium) {
         if (helmet == null) {
             throw new IllegalArgumentException("Шлем не может быть null");
@@ -60,7 +60,21 @@ public class Scooter {
         return round(calculateFinalPrice() + helmetCost);
     }
 
-    private static double round(double value) {
+    /** Коэффициент тарифа (многострочный switch с yield). */
+    protected double getTariffMultiplier() {
+        return switch (tariff == null ? "" : tariff) {
+            case TARIFF_MINUTE -> MINUTE_MULTIPLIER;
+            case TARIFF_HOURLY -> HOURLY_MULTIPLIER;
+            case TARIFF_DAILY -> DAILY_MULTIPLIER;
+            default -> {
+                System.out.println("[ADMIN WARNING] Неизвестный тариф '" + tariff
+                        + "' у самоката " + model + ". Применён коэффициент 1.0");
+                yield 1.0;
+            }
+        };
+    }
+
+    protected static double round(double value) {
         return Math.round(value * 100.0) / 100.0;
     }
 
@@ -77,10 +91,6 @@ public class Scooter {
     }
 
     public void setTariff(String tariff) {
-        if (!TARIFF_MINUTE.equals(tariff) && !TARIFF_HOURLY.equals(tariff)
-                && !TARIFF_DAILY.equals(tariff)) {
-            throw new IllegalArgumentException("Неизвестный тариф: " + tariff);
-        }
         this.tariff = tariff;
     }
 

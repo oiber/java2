@@ -1,4 +1,6 @@
-
+/**
+ * Шлем для самоката (класс-опция).
+ */
 public class Helmet {
     private final String name;
     private double price;
