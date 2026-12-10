@@ -1,8 +1,14 @@
+import model.CorporateScooter;
+import model.Helmet;
+import model.Scooter;
+import model.UserScooter;
+import service.NotificationService;
+import service.impl.EmailNotification;
+import service.impl.SmsNotification;
+
 import java.util.Locale;
 
-/**
- * Сервисный слой учёта оплат и точка входа.
- */
+
 public class ScooterRegistry {
     private static int totalOrdersCount = 0;
     private static double totalRevenue = 0.0;
